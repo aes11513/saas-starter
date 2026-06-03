@@ -1,0 +1,112 @@
+name: CI
+
+on:
+  push: { branches: [main] }
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    name: API · lint · type · unit
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: saas, POSTGRES_PASSWORD: saas, POSTGRES_DB: saas }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd="pg_isready -U saas" --health-interval=5s --health-retries=10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd="redis-cli ping" --health-interval=5s --health-retries=10
+    env:
+      DATABASE_URL: postgresql://saas:saas@localhost:5432/saas
+      REDIS_URL: redis://localhost:6379
+      JWT_SECRET: ci-secret-at-least-16-chars
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "20", cache: "npm", cache-dependency-path: apps/api/package-lock.json }
+      - run: npm ci
+        working-directory: apps/api
+      - run: npx prisma generate
+        working-directory: apps/api
+      - run: npx prisma migrate deploy
+        working-directory: apps/api
+      - run: npm run lint --if-present
+        working-directory: apps/api
+      - run: npx tsc --noEmit
+        working-directory: apps/api
+      - run: npm run test:coverage
+        working-directory: apps/api
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: api-coverage
+          path: apps/api/coverage
+
+  web:
+    name: Web · lint · build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "20", cache: "npm", cache-dependency-path: apps/web/package-lock.json }
+      - run: npm ci
+        working-directory: apps/web
+      - run: npm run lint --if-present
+        working-directory: apps/web
+      - run: npm run build
+        working-directory: apps/web
+        env: { NEXT_PUBLIC_API_URL: http://localhost:4000/api/v1 }
+
+  e2e:
+    name: e2e · Playwright
+    runs-on: ubuntu-latest
+    needs: [api, web]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - name: Boot stack
+        run: docker compose up -d --build
+      - name: Wait for /health
+        run: |
+          for i in $(seq 1 40); do
+            curl -fsS http://localhost:4000/health && break || sleep 2;
+          done
+      - name: Install Playwright
+        run: |
+          cd e2e
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Run e2e
+        run: cd e2e && npm test
+        env:
+          BASE_URL: http://localhost:3000
+          API_URL: http://localhost:4000
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: e2e/playwright-report
+      - if: always()
+        run: docker compose logs > docker.log || true
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: docker-logs, path: docker.log }
+
+  codeql:
+    name: CodeQL · security scan
+    runs-on: ubuntu-latest
+    permissions: { security-events: write, actions: read, contents: read }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with: { languages: javascript-typescript }
+      - uses: github/codeql-action/analyze@v3

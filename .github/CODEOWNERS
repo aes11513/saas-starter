@@ -1,0 +1,8 @@
+# Default reviewers for everything
+*                       @aes11513
+
+# Critical paths need explicit sign-off
+/apps/api/src/services/billing.ts    @aes11513
+/apps/api/prisma/                    @aes11513
+/docs/adr/                           @aes11513
+/.github/                            @aes11513

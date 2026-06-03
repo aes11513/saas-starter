@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" font-family="system-ui">
+  <rect width="800" height="480" fill="#0f172a"/>
+  <rect x="0" y="0" width="800" height="56" fill="#0b1220"/>
+  <circle cx="28" cy="28" r="10" fill="#10b981"/>
+  <text x="50" y="34" fill="#fff" font-size="16" font-weight="700">SaaS Starter</text>
+  <text x="720" y="34" fill="#94a3b8" font-size="13">demo@alextod.dev</text>
+  <text x="32" y="100" fill="#fff" font-size="26" font-weight="800">Dashboard</text>
+  <g font-size="13">
+    <g transform="translate(32,128)"><rect width="232" height="100" rx="10" fill="#0b1220" stroke="#1f2a3a"/>
+      <text x="16" y="28" fill="#94a3b8">Total users</text><text x="16" y="68" fill="#fff" font-size="28" font-weight="800">1,284</text></g>
+    <g transform="translate(284,128)"><rect width="232" height="100" rx="10" fill="#0b1220" stroke="#1f2a3a"/>
+      <text x="16" y="28" fill="#94a3b8">Active today</text><text x="16" y="68" fill="#fff" font-size="28" font-weight="800">312</text></g>
+    <g transform="translate(536,128)"><rect width="232" height="100" rx="10" fill="#0b1220" stroke="#1f2a3a"/>
+      <text x="16" y="28" fill="#94a3b8">Revenue (MTD)</text><text x="16" y="68" fill="#fff" font-size="28" font-weight="800">$8,420</text></g>
+  </g>
+  <rect x="32" y="252" width="736" height="196" rx="10" fill="#0b1220" stroke="#1f2a3a"/>
+  <polyline fill="none" stroke="#10b981" stroke-width="3"
+    points="60,420 130,380 200,360 270,320 340,300 410,270 480,290 550,250 620,220 690,200 750,180"/>
+  <text x="48" y="278" fill="#94a3b8" font-size="13">Signups · last 14 days</text>
+</svg>

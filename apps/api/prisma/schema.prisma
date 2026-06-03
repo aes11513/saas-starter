@@ -1,0 +1,173 @@
+// Prisma schema — multi-tenant SaaS
+// Tenancy boundary: Organization. Every domain row carries `orgId`.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum GlobalRole {
+  USER
+  ADMIN
+}
+
+enum OrgRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum Plan {
+  FREE
+  PRO
+  ENTERPRISE
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  INCOMPLETE
+}
+
+enum InviteStatus {
+  PENDING
+  ACCEPTED
+  REVOKED
+  EXPIRED
+}
+
+model User {
+  id              String      @id @default(cuid())
+  email           String      @unique
+  name            String?
+  passwordHash    String
+  globalRole      GlobalRole  @default(USER)
+  emailVerifiedAt DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  memberships     OrgMember[]
+  sentInvites     Invite[]    @relation("InviteInvitedBy")
+  auditLogs       AuditLog[]
+
+  @@index([createdAt])
+}
+
+model Organization {
+  id               String        @id @default(cuid())
+  slug             String        @unique
+  name             String
+  plan             Plan          @default(FREE)
+  stripeCustomerId String?       @unique
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  members          OrgMember[]
+  invites          Invite[]
+  events           Event[]
+  apiKeys          ApiKey[]
+  subscription     Subscription?
+  auditLogs        AuditLog[]
+
+  @@index([plan])
+}
+
+model OrgMember {
+  id        String       @id @default(cuid())
+  userId    String
+  orgId     String
+  role      OrgRole      @default(MEMBER)
+  createdAt DateTime     @default(now())
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, orgId])
+  @@index([orgId, role])
+}
+
+model Invite {
+  id          String       @id @default(cuid())
+  orgId       String
+  email       String
+  role        OrgRole      @default(MEMBER)
+  token       String       @unique
+  status      InviteStatus @default(PENDING)
+  invitedById String
+  expiresAt   DateTime
+  createdAt   DateTime     @default(now())
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  invitedBy   User         @relation("InviteInvitedBy", fields: [invitedById], references: [id])
+
+  @@index([email, status])
+}
+
+model Subscription {
+  id                   String             @id @default(cuid())
+  orgId                String             @unique
+  stripeSubscriptionId String             @unique
+  stripePriceId        String
+  status               SubscriptionStatus
+  currentPeriodEnd     DateTime
+  cancelAtPeriodEnd    Boolean            @default(false)
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+  org                  Organization       @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([status, currentPeriodEnd])
+}
+
+model ApiKey {
+  id         String       @id @default(cuid())
+  orgId      String
+  name       String
+  hash       String       @unique // bcrypt(secret)
+  prefix     String                // first 8 chars for display
+  lastUsedAt DateTime?
+  createdAt  DateTime     @default(now())
+  org        Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+}
+
+model Event {
+  id        String       @id @default(cuid())
+  orgId     String
+  userId    String?
+  type      String
+  meta      Json?
+  createdAt DateTime     @default(now())
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  // Composite index for the analytics aggregation query
+  @@index([orgId, createdAt])
+  @@index([orgId, type, createdAt])
+}
+
+model AuditLog {
+  id        String        @id @default(cuid())
+  orgId     String?
+  actorId   String?
+  action    String // e.g. 'user.invite', 'subscription.update'
+  target    String?
+  meta      Json?
+  ip        String?
+  createdAt DateTime      @default(now())
+  org       Organization? @relation(fields: [orgId], references: [id], onDelete: SetNull)
+  actor     User?         @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([orgId, createdAt])
+  @@index([action, createdAt])
+}
+
+model ProcessedWebhook {
+  // Stripe webhook idempotency — never process the same event twice.
+  id          String   @id // stripe event.id
+  type        String
+  processedAt DateTime @default(now())
+
+  @@index([type])
+}

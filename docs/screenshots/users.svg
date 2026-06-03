@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" font-family="system-ui">
+  <rect width="800" height="480" fill="#0f172a"/>
+  <rect width="800" height="56" fill="#0b1220"/>
+  <text x="32" y="34" fill="#fff" font-size="16" font-weight="700">Users</text>
+  <g font-size="13" fill="#cbd5e1">
+    <text x="32" y="100" fill="#fff" font-size="26" font-weight="800">Users</text>
+    <g transform="translate(32,140)">
+      <rect width="736" height="40" fill="#0b1220"/>
+      <text x="20" y="25" fill="#94a3b8">ID</text>
+      <text x="180" y="25" fill="#94a3b8">Email</text>
+      <text x="500" y="25" fill="#94a3b8">Role</text>
+      <text x="640" y="25" fill="#94a3b8">Joined</text>
+    </g>
+  </g>
+  <g font-size="13" fill="#e2e8f0">
+    <g transform="translate(32,180)">
+      <rect width="736" height="220" fill="#0b1220" stroke="#1f2a3a"/>
+      <g>
+        <text x="20" y="30">usr_001</text><text x="180" y="30">admin@alextod.dev</text><text x="500" y="30" fill="#10b981">ADMIN</text><text x="640" y="30">2 mo</text>
+        <text x="20" y="60">usr_002</text><text x="180" y="60">demo@alextod.dev</text><text x="500" y="60">USER</text><text x="640" y="60">2 mo</text>
+        <text x="20" y="90">usr_003</text><text x="180" y="90">jordan@example.com</text><text x="500" y="90">USER</text><text x="640" y="90">14d</text>
+        <text x="20" y="120">usr_004</text><text x="180" y="120">mira@example.com</text><text x="500" y="120">USER</text><text x="640" y="120">9d</text>
+        <text x="20" y="150">usr_005</text><text x="180" y="150">luka@example.com</text><text x="500" y="150">USER</text><text x="640" y="150">5d</text>
+        <text x="20" y="180">usr_006</text><text x="180" y="180">sara@example.com</text><text x="500" y="180">USER</text><text x="640" y="180">2d</text>
+      </g>
+    </g>
+  </g>
+</svg>
